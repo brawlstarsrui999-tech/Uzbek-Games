@@ -158,14 +158,15 @@ class BackgroundMusic(context: Context) {
     }
 
     private fun createPlayer(): MediaPlayer? {
-        // Для набора «Узбекское наследие» создаём оригинальную короткую инструментальную тему
-        // прямо в PCM: щипковая мелодия в духе дутара и мягкий ритм дойры.
-        if (pack == StylePack.CHINA) return createUzbekPlayer()
-
+        // Пользовательский трек имеет приоритет над любой встроенной темой.
         customUri?.let { uri ->
             createFromUri(uri)?.let { return it }
             onCustomTrackFailed?.invoke()
         }
+
+        // Для набора «Узбекское наследие» создаём оригинальную инструментальную тему
+        // с ладовым оборотом в духе узбекского макама, щипковым тембром дутара и ритмом дойры.
+        if (pack == StylePack.CHINA) return createUzbekPlayer()
         val res = when (pack) {
             StylePack.CHINA -> R.raw.bgm_china // недостижимо: обработано выше
             StylePack.CLOVER -> R.raw.bgm_clover
@@ -207,11 +208,13 @@ class BackgroundMusic(context: Context) {
         val seconds = 12
         val samples = sampleRate * seconds
         val pcm = ByteArray(samples * 2)
+        // Ре-макам с характерной увеличенной секундой: D, Eb, F#, G, A, Bb, C.
+        // Двадцать четыре удара образуют полный двенадцатисекундный цикл.
         val melody = doubleArrayOf(
-            659.25, 587.33, 493.88, 440.00, 493.88, 587.33,
-            659.25, 783.99, 659.25, 783.99, 880.00, 783.99,
-            659.25, 587.33, 493.88, 440.00, 493.88, 587.33,
-            659.25, 783.99, 880.00, 783.99, 659.25, 587.33
+            293.66, 311.13, 369.99, 392.00, 440.00, 466.16,
+            523.25, 587.33, 523.25, 466.16, 440.00, 392.00,
+            369.99, 311.13, 293.66, 369.99, 392.00, 440.00,
+            466.16, 523.25, 587.33, 523.25, 440.00, 369.99
         )
         val beatSeconds = 0.5
         for (i in 0 until samples) {
@@ -230,15 +233,22 @@ class BackgroundMusic(context: Context) {
             val bass = sin(2.0 * PI * bassFrequency * bassTime) *
                 exp(-bassTime * 2.7) * 0.10
 
-            val beatPhase = time % 2.0
-            val drumEnvelope = exp(-beatPhase * 32.0)
-            val drum = if (beat % 4 == 0) {
-                sin(2.0 * PI * (92.0 - 22.0 * beatPhase) * beatPhase) *
-                    drumEnvelope * 0.12
+            // Мягкие «дум-тек» удары: низкий удар на сильную долю,
+            // короткий высокий щелчок на синкопу.
+            val eighth = (time / 0.25).toInt()
+            val drumPhase = time % 0.25
+            val drumEnvelope = exp(-drumPhase * 42.0)
+            val dum = if (eighth % 8 == 0 || eighth % 8 == 4) {
+                sin(2.0 * PI * (88.0 - 24.0 * drumPhase) * drumPhase) *
+                    drumEnvelope * 0.11
             } else 0.0
+            val tek = if (eighth % 8 == 3 || eighth % 8 == 7) {
+                sin(2.0 * PI * 1250.0 * drumPhase) * drumEnvelope * 0.025
+            } else 0.0
+            val drum = dum + tek
 
-            val edge = minOf(1.0, time / 0.25, (seconds - time) / 0.25)
-            val value = ((pluck + bass + drum) * edge).coerceIn(-0.85, 0.85)
+            // Цикл кратен басовому и ритмическому рисунку, поэтому стык бесшовный.
+            val value = (pluck + bass + drum).coerceIn(-0.85, 0.85)
             val pcmValue = (value * 32767.0).toInt()
             pcm[i * 2] = (pcmValue and 0xff).toByte()
             pcm[i * 2 + 1] = ((pcmValue shr 8) and 0xff).toByte()
