@@ -50,10 +50,12 @@ enum class StylePack(
         description = "Изумрудная мозаика и облака",
         defaultColor = ColorStyle.PURPLE
     ),
+    // Имя CHINA оставлено как внутренний идентификатор для миграции старых настроек и покупок.
+    // В интерфейсе это теперь полноценный узбекский набор.
     CHINA(
-        title = "Самарканд",
-        emoji = "🕌",
-        description = "Золотые узоры Самарканда",
+        title = "Узбекское наследие",
+        emoji = "🇺🇿",
+        description = "Самаркандская мозаика, сюзане, плов и восточные узоры",
         defaultColor = ColorStyle.RED
     ),
     CLOVER(
