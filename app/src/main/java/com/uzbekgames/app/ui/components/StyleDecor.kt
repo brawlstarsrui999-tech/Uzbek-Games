@@ -56,90 +56,53 @@ private fun rememberFrameSeconds(): Float {
 /** Спрайты, которые сыплются в стиле «Самарканд». */
 val ChinaFallingSprites: List<PixelSprite> = listOf(CoinSprite, KnotSprite, SparkSprite, CoinSprite)
 
-/* ----------------------------- Самарканд ----------------------------- */
+/* -------------------------- Узбекское наследие -------------------------- */
 
 /**
- * Детальная, чуть менее «пиксельная» иллюстрация дракона с лёгким полётом.
- * Локальный PNG создаётся специально для приложения и показан с прозрачностью,
- * поэтому не перекрывает элементы интерфейса.
+ * Пиксельная миниатюра узбекского дворика: бирюзовый купол, мозаичные
+ * восьмиконечные звёзды, сюзане, плов и кумган. Все элементы рисуются
+ * из PixelSprite и не требуют внешних картинок.
  */
 @Composable
 fun ChinaDragonLayer(modifier: Modifier = Modifier, alpha: Float = 1f) {
-    val t = rememberFrameSeconds()
-    val night = CgPaletteState.night
-    val dragonAlpha = (if (night) 0.82f else 0.72f) * alpha
-
-    Box(modifier = modifier) {
-        Image(
-            painter = painterResource(R.drawable.samarkand),
-            contentDescription = null,
-            contentScale = ContentScale.Fit,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(170.dp)
-                .align(Alignment.TopCenter)
-                .alpha(dragonAlpha)
-                .graphicsLayer {
-                    translationX = sin(t * 0.36f) * 10.dp.toPx()
-                    translationY = sin(t * 1.05f) * 4.dp.toPx()
-                    rotationZ = sin(t * 0.45f) * 0.55f
-                }
-        )
-        ChinaOrnamentLayer(modifier = Modifier.fillMaxSize(), alpha = alpha)
-    }
-}
-
-/** Фонарики, монеты и золотой отблеск поверх плавного дракона. */
-@Composable
-private fun ChinaOrnamentLayer(modifier: Modifier = Modifier, alpha: Float) {
     val t = rememberFrameSeconds()
     Canvas(modifier = modifier) {
         val w = size.width
         val h = size.height
         val d = density
-
-        // Фонарики на верёвочках в верхних углах: качаются с разной фазой.
-        val lanternHeight = 30f * d
-        val hangs = listOf(
-            Triple(0.05f, 0.05f, 0f),
-            Triple(0.15f, 0.02f, 1.3f),
-            Triple(0.85f, 0.02f, 2.1f),
-            Triple(0.94f, 0.05f, 0.7f)
+        val domeHeight = 88f * d
+        val domeWidth = domeHeight * UzbekDomeSprite.aspect
+        drawSprite(
+            UzbekDomeSprite,
+            androidx.compose.ui.geometry.Offset((w - domeWidth) / 2f, 12f * d + sin(t * 0.7f) * 2f * d),
+            domeHeight,
+            0.82f * alpha
         )
-        hangs.forEach { (fx, fy, phase) ->
-            val swing = sin(t * 1.6f + phase) * 7f
-            val px = fx * w
-            val py = fy * h
-            rotate(degrees = swing, pivot = androidx.compose.ui.geometry.Offset(px + lanternHeight * LanternSprite.aspect / 2f, py)) {
-                drawLine(
-                    color = CG.pixelGold.copy(alpha = 0.55f * alpha),
-                    start = androidx.compose.ui.geometry.Offset(px + lanternHeight * LanternSprite.aspect / 2f, py - 40f * d),
-                    end = androidx.compose.ui.geometry.Offset(px + lanternHeight * LanternSprite.aspect / 2f, py),
-                    strokeWidth = 2f
-                )
-                drawSprite(LanternSprite, androidx.compose.ui.geometry.Offset(px, py), lanternHeight, 0.9f * alpha)
-            }
+        // Мозаичные бордюры по бокам.
+        for (i in 0..5) {
+            val y = h * (0.27f + i * 0.105f)
+            val x = if (i % 2 == 0) 10f * d else w - 30f * d
+            drawSprite(SuzaniSprite, androidx.compose.ui.geometry.Offset(x, y), 20f * d, 0.48f * alpha)
+            drawSprite(SuzaniSprite, androidx.compose.ui.geometry.Offset(w - x - 20f * d, y + 24f * d), 16f * d, 0.38f * alpha)
         }
-
-        val coinH = 12f * d
-        for (i in 0 until 3) {
-            drawSprite(CoinSprite, androidx.compose.ui.geometry.Offset(14f * d + i * coinH * 0.55f, h * 0.90f - i * coinH * 0.35f), coinH, 0.55f * alpha)
-            drawSprite(CoinSprite, androidx.compose.ui.geometry.Offset(w - 14f * d - coinH - i * coinH * 0.55f, h * 0.90f - i * coinH * 0.35f), coinH, 0.55f * alpha)
+        // Плов и чайная посуда — маленькие узнаваемые детали у нижнего края.
+        val foodH = 29f * d
+        drawSprite(PlovSprite, androidx.compose.ui.geometry.Offset(w * 0.18f, h * 0.78f), foodH, 0.68f * alpha)
+        drawSprite(KumganSprite, androidx.compose.ui.geometry.Offset(w * 0.72f, h * 0.76f), foodH, 0.60f * alpha)
+        // Золотые искры вокруг купола.
+        repeat(8) { i ->
+            val angle = i * 0.785398f + t * 0.12f
+            val x = w / 2f + kotlin.math.cos(angle) * w * 0.36f
+            val y = h * 0.25f + kotlin.math.sin(angle) * h * 0.12f
+            drawSprite(StarSprite, androidx.compose.ui.geometry.Offset(x, y), 7f * d, (0.35f + 0.2f * sin(t + i)) * alpha)
         }
-        drawGoldHaze(alpha)
     }
-}
-
-private fun DrawScope.drawGoldHaze(alpha: Float) {
-    val steps = 6
-    for (i in 0 until steps) {
-        val a = 0.05f * (1f - i / steps.toFloat()) * alpha
-        drawRect(
-            color = CG.pixelGold.copy(alpha = a),
-            topLeft = androidx.compose.ui.geometry.Offset(0f, size.height - (i + 1) * 12f * density),
-            size = androidx.compose.ui.geometry.Size(size.width, 12f * density)
-        )
-    }
+    PixelPetalLayer(
+        modifier = modifier,
+        count = 13,
+        alpha = 0.62f * alpha,
+        sprites = UzbekFallingSprites
+    )
 }
 
 /* ------------------------------ Розовый клевер ----------------------------- */
