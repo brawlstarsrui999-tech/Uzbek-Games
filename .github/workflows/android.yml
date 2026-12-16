@@ -2,7 +2,7 @@ name: Android debug APK
 on:
   workflow_dispatch:
   push:
-    branches: ["arena/**"]
+    branches: ["arena/**", "feature/uzbek-heritage-reborn"]
 permissions:
   contents: read
 jobs:
