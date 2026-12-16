@@ -6,6 +6,11 @@ import android.media.AudioAttributes
 import android.media.MediaPlayer
 import android.net.Uri
 import android.util.Log
+import java.io.File
+import java.io.FileOutputStream
+import kotlin.math.PI
+import kotlin.math.exp
+import kotlin.math.sin
 import com.uzbekgames.app.R
 import com.uzbekgames.app.data.StylePack
 import kotlinx.coroutines.CoroutineScope
@@ -153,12 +158,16 @@ class BackgroundMusic(context: Context) {
     }
 
     private fun createPlayer(): MediaPlayer? {
+        // Для набора «Узбекское наследие» создаём оригинальную короткую инструментальную тему
+        // прямо в PCM: щипковая мелодия в духе дутара и мягкий ритм дойры.
+        if (pack == StylePack.CHINA) return createUzbekPlayer()
+
         customUri?.let { uri ->
             createFromUri(uri)?.let { return it }
             onCustomTrackFailed?.invoke()
         }
         val res = when (pack) {
-            StylePack.CHINA -> R.raw.bgm_china
+            StylePack.CHINA -> R.raw.bgm_china // недостижимо: обработано выше
             StylePack.CLOVER -> R.raw.bgm_clover
             StylePack.CLASSIC -> if (dayTrack) R.raw.bgm_day else R.raw.bgm_night
         }
@@ -185,6 +194,94 @@ class BackgroundMusic(context: Context) {
             } catch (_: Throwable) {
                 null
             }
+        }
+    }
+
+
+    /**
+     * Генерирует оригинальную зацикленную тему в WAV во внутреннем кэше.
+     * Это не запись существующей песни: ноты, тембр и ритм синтезируются на устройстве.
+     */
+    private fun createUzbekPlayer(): MediaPlayer? {
+        val sampleRate = 22050
+        val seconds = 12
+        val samples = sampleRate * seconds
+        val pcm = ByteArray(samples * 2)
+        val melody = doubleArrayOf(
+            659.25, 587.33, 493.88, 440.00, 493.88, 587.33,
+            659.25, 783.99, 659.25, 783.99, 880.00, 783.99,
+            659.25, 587.33, 493.88, 440.00, 493.88, 587.33,
+            659.25, 783.99, 880.00, 783.99, 659.25, 587.33
+        )
+        val beatSeconds = 0.5
+        for (i in 0 until samples) {
+            val time = i.toDouble() / sampleRate
+            val beat = (time / beatSeconds).toInt()
+            val noteIndex = beat % melody.size
+            val noteTime = time % beatSeconds
+            val frequency = melody[noteIndex]
+            val decay = exp(-noteTime * 5.5) * (1.0 - exp(-noteTime * 75.0))
+            val phase = 2.0 * PI * frequency * noteTime
+            val pluck = (sin(phase) + 0.32 * sin(phase * 2.01) +
+                0.13 * sin(phase * 3.98)) * decay * 0.20
+
+            val bassFrequency = if ((beat / 4) % 2 == 0) 110.0 else 146.83
+            val bassTime = time % 2.0
+            val bass = sin(2.0 * PI * bassFrequency * bassTime) *
+                exp(-bassTime * 2.7) * 0.10
+
+            val beatPhase = time % 2.0
+            val drumEnvelope = exp(-beatPhase * 32.0)
+            val drum = if (beat % 4 == 0) {
+                sin(2.0 * PI * (92.0 - 22.0 * beatPhase) * beatPhase) *
+                    drumEnvelope * 0.12
+            } else 0.0
+
+            val edge = minOf(1.0, time / 0.25, (seconds - time) / 0.25)
+            val value = ((pluck + bass + drum) * edge).coerceIn(-0.85, 0.85)
+            val pcmValue = (value * 32767.0).toInt()
+            pcm[i * 2] = (pcmValue and 0xff).toByte()
+            pcm[i * 2 + 1] = ((pcmValue shr 8) and 0xff).toByte()
+        }
+
+        return try {
+            val file = File(appContext.cacheDir, "uzbek_heritage_theme.wav")
+            FileOutputStream(file).use { out ->
+                fun writeIntLE(value: Int) {
+                    out.write(value and 0xff)
+                    out.write((value shr 8) and 0xff)
+                    out.write((value shr 16) and 0xff)
+                    out.write((value shr 24) and 0xff)
+                }
+                fun writeShortLE(value: Int) {
+                    out.write(value and 0xff)
+                    out.write((value shr 8) and 0xff)
+                }
+                out.write("RIFF".toByteArray(Charsets.US_ASCII))
+                writeIntLE(36 + pcm.size)
+                out.write("WAVE".toByteArray(Charsets.US_ASCII))
+                out.write("fmt ".toByteArray(Charsets.US_ASCII))
+                writeIntLE(16)
+                writeShortLE(1) // PCM
+                writeShortLE(1) // mono
+                writeIntLE(sampleRate)
+                writeIntLE(sampleRate * 2)
+                writeShortLE(2)
+                writeShortLE(16)
+                out.write("data".toByteArray(Charsets.US_ASCII))
+                writeIntLE(pcm.size)
+                out.write(pcm)
+            }
+            val media = newPlayer()
+            media.setDataSource(file.absolutePath)
+            media.isLooping = true
+            media.setVolume(0f, 0f)
+            media.prepare()
+            prepared = true
+            media
+        } catch (t: Throwable) {
+            Log.w(TAG, "Не удалось создать узбекскую тему", t)
+            null
         }
     }
 
