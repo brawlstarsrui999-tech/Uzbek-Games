@@ -158,7 +158,7 @@ class BackgroundMusic(context: Context) {
             onCustomTrackFailed?.invoke()
         }
         val res = when (pack) {
-            StylePack.CHINA -> R.raw.bgm_uzbek
+            StylePack.CHINA -> R.raw.bgm_china
             StylePack.CLOVER -> R.raw.bgm_clover
             StylePack.CLASSIC -> if (dayTrack) R.raw.bgm_day else R.raw.bgm_night
         }
