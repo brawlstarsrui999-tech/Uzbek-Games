@@ -4,7 +4,7 @@ on:
   push:
     branches: ["arena/**", "feature/uzbek-heritage-reborn"]
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -21,3 +21,18 @@ jobs:
         with:
           name: UzbekGames-debug
           path: app/build/outputs/apk/debug/*.apk
+      - name: Publish APK ZIP to main
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/uzbekgames-release
+          zip -j /tmp/uzbekgames-release/UzbekGames-debug.zip app/build/outputs/apk/debug/*.apk
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          git switch --create publish-build origin/main
+          mkdir -p builds
+          cp /tmp/uzbekgames-release/UzbekGames-debug.zip builds/UzbekGames-debug.zip
+          git add builds/UzbekGames-debug.zip
+          git commit -m "Publish UzbekGames debug APK"
+          git push origin HEAD:main
