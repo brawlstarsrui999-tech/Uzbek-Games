@@ -21,6 +21,13 @@ class UzbekSpeaker(context: Context) {
     @Volatile
     private var languageReady = false
 
+    @Volatile
+    private var speechLocale: Locale = UZBEK
+
+    /** true, если узбекский недоступен и используется турецкий запасной голос. */
+    val isUsingTurkishFallback: Boolean
+        get() = languageReady && speechLocale == TURKISH
+
     /**
      * Уведомление о начале/конце речи: нужно, чтобы фоновая музыка
      * приглушалась, пока звучит слово.
@@ -69,12 +76,27 @@ class UzbekSpeaker(context: Context) {
     private fun configureLanguage() {
         val tts = engine ?: return
         languageReady = try {
-            val result = tts.setLanguage(Locale.forLanguageTag("uz-UZ"))
-            result != TextToSpeech.LANG_MISSING_DATA && result != TextToSpeech.LANG_NOT_SUPPORTED
+            val uzbekResult = tts.setLanguage(UZBEK)
+            if (isLanguageSupported(uzbekResult)) {
+                speechLocale = UZBEK
+                true
+            } else {
+                val turkishResult = tts.setLanguage(TURKISH)
+                if (isLanguageSupported(turkishResult)) {
+                    speechLocale = TURKISH
+                    true
+                } else {
+                    false
+                }
+            }
         } catch (_: Throwable) {
             false
         }
     }
+
+    private fun isLanguageSupported(result: Int): Boolean =
+        result != TextToSpeech.LANG_MISSING_DATA &&
+            result != TextToSpeech.LANG_NOT_SUPPORTED
 
     /** Готов ли движок (заодно лениво донастраиваем язык). */
     fun ensureReady(): Boolean {
@@ -136,7 +158,7 @@ class UzbekSpeaker(context: Context) {
                 Bundle(),
                 "cg-ru-${text.hashCode()}"
             )
-            tts.setLanguage(Locale.forLanguageTag("uz-UZ"))
+            tts.setLanguage(speechLocale)
             notifySpeech(true)
         } catch (_: Throwable) {
             languageReady = false
@@ -172,6 +194,8 @@ class UzbekSpeaker(context: Context) {
     }
 
     private companion object {
+        val UZBEK: Locale = Locale.forLanguageTag("uz-UZ")
+        val TURKISH: Locale = Locale.forLanguageTag("tr-TR")
         val RUSSIAN: Locale = Locale("ru", "RU")
     }
 
