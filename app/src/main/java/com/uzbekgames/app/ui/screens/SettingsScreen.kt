@@ -344,6 +344,37 @@ fun SettingsScreen(
                         }
                         Text(text = pack.description, style = PixelType.caption, color = TextMuted)
                     }
+                    if (settings.stylePack == StylePack.CHINA) {
+                        VSpace(14.dp)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = "Прозрачность орнамента",
+                                style = PixelType.chip,
+                                color = TextPrimary,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Text(
+                                text = "${(settings.ornamentOpacity * 100).toInt()}%",
+                                style = PixelType.chip,
+                                color = GoldAccent
+                            )
+                        }
+                        Slider(
+                            value = settings.ornamentOpacity,
+                            onValueChange = settingsStore::setOrnamentOpacity,
+                            valueRange = 0f..1f,
+                            colors = SliderDefaults.colors(
+                                thumbColor = GoldAccent,
+                                activeTrackColor = MintAccent,
+                                inactiveTrackColor = CG.glass(0.22f)
+                            )
+                        )
+                        Text(
+                            text = "Настройте заметность узоров. Изменение применяется сразу и сохраняется автоматически.",
+                            style = PixelType.caption,
+                            color = TextMuted
+                        )
+                    }
                     if (Product.MASCOT in owned) {
                         VSpace(10.dp)
                         ToggleRow(
