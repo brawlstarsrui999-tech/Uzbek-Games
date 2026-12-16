@@ -143,9 +143,9 @@ class UzbekSpeaker(context: Context) {
         }
     }
 
-    /** Кириллица, пауза, затем перевод — одной очередью. */
-    fun speakPair(chinese: String, russian: String, rate: Float = 1f, gapMillis: Long = 500L) {
-        if (chinese.isBlank()) {
+    /** Узбекское слово, пауза, затем русский перевод — одной очередью. */
+    fun speakPair(uzbek: String, russian: String, rate: Float = 1f, gapMillis: Long = 500L) {
+        if (uzbek.isBlank()) {
             speakRussian(russian, rate)
             return
         }
@@ -153,7 +153,7 @@ class UzbekSpeaker(context: Context) {
         val tts = engine ?: return
         try {
             tts.setSpeechRate(rate.coerceIn(0.5f, 1.5f))
-            tts.speak(chinese, TextToSpeech.QUEUE_FLUSH, Bundle(), "cg-${chinese.hashCode()}")
+            tts.speak(uzbek, TextToSpeech.QUEUE_FLUSH, Bundle(), "cg-uz-${uzbek.hashCode()}")
             if (russian.isNotBlank() && isRussianAvailable) {
                 tts.playSilentUtterance(gapMillis, TextToSpeech.QUEUE_ADD, "cg-gap")
                 speakRussian(russian, rate, queue = true)
