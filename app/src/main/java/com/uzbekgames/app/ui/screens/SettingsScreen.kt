@@ -625,15 +625,19 @@ fun SettingsScreen(
                 GlassCard(contentPadding = PaddingValues(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         PixelTag(
-                            text = if (speaker.isAvailable) "UZBEK TTS READY" else "НУЖЕН ГОЛОС UZ",
+                            text = when {
+                                !speaker.isAvailable -> "НУЖЕН ГОЛОС UZ / TR"
+                                speaker.isUsingTurkishFallback -> "TURKISH FALLBACK"
+                                else -> "UZBEK TTS READY"
+                            },
                             color = if (speaker.isAvailable) MintAccent else RoseAccent
                         )
                         Spacer(Modifier.width(10.dp))
                         Text(
-                            text = if (speaker.isAvailable) {
-                                "Озвучка использует узбекский голос (uz-UZ)"
-                            } else {
-                                "Установите узбекский голос в системном движке синтеза речи. Обычно это Google Speech Services."
+                            text = when {
+                                !speaker.isAvailable -> "Установите узбекский или турецкий голос в системном движке TTS."
+                                speaker.isUsingTurkishFallback -> "Узбекский голос не найден — используется турецкий (tr-TR)."
+                                else -> "Озвучка использует узбекский голос (uz-UZ)."
                             },
                             style = PixelType.caption,
                             color = TextSecondary
