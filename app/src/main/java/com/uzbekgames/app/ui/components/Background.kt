@@ -31,7 +31,7 @@ import kotlin.random.Random
 
 /**
  * Живой фон: градиент + плавающие светящиеся «орбы» + звёздная пыль,
- * а поверх — мягкие декоративные слои (лепестки сакуры, облака и стилевые наборы).
+ * а поверх — мягкие декоративные слои (орнаменты, облака и стилевые наборы).
  * Используется на всех экранах, чтобы оформление было единым.
  */
 @Composable
@@ -103,7 +103,7 @@ fun PurpleBackground(
             PixelCloudLayer(modifier = Modifier.fillMaxSize())
         }
 
-        // Украшения стилевого набора: дракон с фонариками или розовый сад клевера.
+        // Украшения стилевого набора: узбекская мозаика или розовый сад клевера.
         when (pack) {
             StylePack.CHINA -> ChinaDragonLayer(modifier = Modifier.fillMaxSize())
             StylePack.CLOVER -> CloverGardenLayer(modifier = Modifier.fillMaxSize())
@@ -119,7 +119,7 @@ fun PurpleBackground(
                     if (CgPaletteState.night) 12 else 14
                 } else 16,
                 alpha = if (CgPaletteState.night) 0.85f else 1f,
-                sprites = if (pack == StylePack.CHINA) ChinaFallingSprites else DecorSprites
+                sprites = if (pack == StylePack.CHINA) UzbekFallingSprites else DecorSprites
             )
         }
 
