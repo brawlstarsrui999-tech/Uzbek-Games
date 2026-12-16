@@ -1,12 +1,6 @@
 package com.uzbekgames.app.ui.components
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -14,33 +8,23 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-import com.uzbekgames.app.R
-import com.uzbekgames.app.ui.theme.CG
-import com.uzbekgames.app.ui.theme.CgPaletteState
+import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.random.Random
 
 /* =========================================================================
- *  Украшения стилевых наборов (см. data/StylePack).
- *
- *  «Самарканд» использует детальную иллюстрацию, а не старый
- *  пиксельный силуэт: дракон медленно проплывает над фонариками и монетами.
- *
- *  «Розовый клевер» — гладкий розовый сад: большие клеверные силуэты и
- *  листья, которые плавно кружатся по экрану. Всё лежит под UI-контентом.
+ * Uzbek heritage: smooth vector ornament inspired by Samarkand tilework
+ * and suzani embroidery. Kept deliberately close to the screen edges.
  * ========================================================================= */
 
-/** Секунды с момента появления слоя — общий «таймер» для анимаций. */
 @Composable
 private fun rememberFrameSeconds(): Float {
     var timeSec by remember { mutableFloatStateOf(0f) }
@@ -53,56 +37,124 @@ private fun rememberFrameSeconds(): Float {
     return timeSec
 }
 
-/** Спрайты, которые сыплются в стиле «Самарканд». */
-val ChinaFallingSprites: List<PixelSprite> = listOf(CoinSprite, KnotSprite, SparkSprite, CoinSprite)
-
-/* -------------------------- Узбекское наследие -------------------------- */
-
-/**
- * Пиксельная миниатюра узбекского дворика: бирюзовый купол, мозаичные
- * восьмиконечные звёзды, сюзане, плов и кумган. Все элементы рисуются
- * из PixelSprite и не требуют внешних картинок.
- */
+/** Animated, restrained Uzbek ornament layer. alpha is user-adjustable. */
 @Composable
-fun ChinaDragonLayer(modifier: Modifier = Modifier, alpha: Float = 1f) {
+fun ChinaDragonLayer(modifier: Modifier = Modifier, alpha: Float = 0.42f) {
     val t = rememberFrameSeconds()
     Canvas(modifier = modifier) {
         val w = size.width
         val h = size.height
         val d = density
-        val domeHeight = 88f * d
-        val domeWidth = domeHeight * UzbekDomeSprite.aspect
-        drawSprite(
-            UzbekDomeSprite,
-            androidx.compose.ui.geometry.Offset((w - domeWidth) / 2f, 12f * d + sin(t * 0.7f) * 2f * d),
-            domeHeight,
-            0.82f * alpha
+        val teal = Color(0xFF39C7C2)
+        val deepTeal = Color(0xFF168F91)
+        val gold = Color(0xFFD9AE62)
+        val ivory = Color(0xFFF0DDB5)
+        val pulse = 0.88f + 0.12f * sin(t * 0.55f)
+
+        // Fine rails along the outer edges; the central reading area stays clear.
+        val railAlpha = alpha * 0.22f * pulse
+        drawLine(teal.copy(alpha = railAlpha), Offset(12f * d, h * 0.16f), Offset(12f * d, h * 0.84f), 1.1f * d)
+        drawLine(teal.copy(alpha = railAlpha), Offset(w - 12f * d, h * 0.16f), Offset(w - 12f * d, h * 0.84f), 1.1f * d)
+        drawLine(gold.copy(alpha = railAlpha * 0.8f), Offset(20f * d, h * 0.16f), Offset(20f * d, h * 0.84f), 0.55f * d)
+        drawLine(gold.copy(alpha = railAlpha * 0.8f), Offset(w - 20f * d, h * 0.16f), Offset(w - 20f * d, h * 0.84f), 0.55f * d)
+
+        // Four embroidered rosettes at the corners, with a slow breathing shimmer.
+        val corners = listOf(
+            Offset(34f * d, h * 0.19f), Offset(w - 34f * d, h * 0.19f),
+            Offset(34f * d, h * 0.81f), Offset(w - 34f * d, h * 0.81f)
         )
-        // Мозаичные бордюры по бокам.
-        for (i in 0..5) {
-            val y = h * (0.27f + i * 0.105f)
-            val x = if (i % 2 == 0) 10f * d else w - 30f * d
-            drawSprite(SuzaniSprite, androidx.compose.ui.geometry.Offset(x, y), 20f * d, 0.48f * alpha)
-            drawSprite(SuzaniSprite, androidx.compose.ui.geometry.Offset(w - x - 20f * d, y + 24f * d), 16f * d, 0.38f * alpha)
+        corners.forEachIndexed { index, center ->
+            val breathe = 0.82f + 0.18f * sin(t * 0.7f + index * 1.3f)
+            rotate(sin(t * 0.16f + index) * 3.5f, center) {
+                drawSuzaniRosette(center, 18f * d, teal, gold, ivory, alpha * breathe)
+            }
         }
-        // Плов и чайная посуда — маленькие узнаваемые детали у нижнего края.
-        val foodH = 29f * d
-        drawSprite(PlovSprite, androidx.compose.ui.geometry.Offset(w * 0.18f, h * 0.78f), foodH, 0.68f * alpha)
-        drawSprite(KumganSprite, androidx.compose.ui.geometry.Offset(w * 0.72f, h * 0.76f), foodH, 0.60f * alpha)
-        // Золотые искры вокруг купола.
-        repeat(8) { i ->
-            val angle = i * 0.785398f + t * 0.12f
-            val x = w / 2f + kotlin.math.cos(angle) * w * 0.36f
-            val y = h * 0.25f + kotlin.math.sin(angle) * h * 0.12f
-            drawSprite(StarSprite, androidx.compose.ui.geometry.Offset(x, y), 7f * d, (0.35f + 0.2f * sin(t + i)) * alpha)
+
+        // A restrained eight-point tile medallion at the top, not behind text.
+        val medallion = Offset(w * 0.5f, h * 0.105f + sin(t * 0.45f) * 2f * d)
+        drawEightPointStar(medallion, 24f * d, teal, gold, alpha * (0.48f + 0.08f * sin(t)))
+        drawCircle(gold.copy(alpha = alpha * 0.48f), 3.2f * d, medallion)
+        drawCircle(teal.copy(alpha = alpha * 0.28f), 30f * d, medallion, style = Stroke(0.7f * d))
+
+        // Small alternating diamonds down the side rails.
+        for (i in 0..5) {
+            val y = h * (0.29f + i * 0.085f)
+            val offset = if (i % 2 == 0) 0f else 7f * d
+            drawTileDiamond(Offset(12f * d, y + offset), 4.5f * d, gold, alpha * 0.36f)
+            drawTileDiamond(Offset(w - 12f * d, y + offset), 4.5f * d, gold, alpha * 0.36f)
+        }
+
+        // Subtle floating embroidery sparks; their motion is slow and low contrast.
+        repeat(7) { i ->
+            val phase = t * 0.22f + i * 0.91f
+            val x = w * (0.12f + (i % 3) * 0.38f) + sin(phase) * 5f * d
+            val y = h * (0.24f + i * 0.085f) + cos(phase) * 4f * d
+            drawCircle(ivory.copy(alpha = alpha * (0.12f + 0.08f * (sin(phase) + 1f))), 1.4f * d, Offset(x, y))
+        }
+
+        // A light lower border recalls a suzani vine without crowding controls.
+        val vine = Path().apply {
+            moveTo(w * 0.24f, h * 0.91f)
+            cubicTo(w * 0.36f, h * 0.885f, w * 0.40f, h * 0.94f, w * 0.5f, h * 0.91f)
+            cubicTo(w * 0.60f, h * 0.88f, w * 0.64f, h * 0.935f, w * 0.76f, h * 0.91f)
+        }
+        drawPath(vine, gold.copy(alpha = alpha * 0.22f), style = Stroke(0.9f * d))
+        drawSuzaniRosette(Offset(w * 0.5f, h * 0.91f), 7f * d, teal, gold, ivory, alpha * 0.36f)
+    }
+}
+
+private fun DrawScope.drawSuzaniRosette(
+    center: Offset,
+    radius: Float,
+    teal: Color,
+    gold: Color,
+    ivory: Color,
+    alpha: Float
+) {
+    repeat(8) { index ->
+        val angle = index * 45f
+        rotate(angle, center) {
+            val petal = Path().apply {
+                moveTo(center.x, center.y - radius * 0.24f)
+                cubicTo(center.x - radius * 0.16f, center.y - radius * 0.56f,
+                    center.x - radius * 0.12f, center.y - radius * 0.98f,
+                    center.x, center.y - radius)
+                cubicTo(center.x + radius * 0.12f, center.y - radius * 0.98f,
+                    center.x + radius * 0.16f, center.y - radius * 0.56f,
+                    center.x, center.y - radius * 0.24f)
+                close()
+            }
+            drawPath(petal, teal.copy(alpha = alpha * 0.38f))
+            drawPath(petal, gold.copy(alpha = alpha * 0.62f), style = Stroke(radius * 0.055f))
         }
     }
-    PixelPetalLayer(
-        modifier = modifier,
-        count = 13,
-        alpha = 0.62f * alpha,
-        sprites = UzbekFallingSprites
-    )
+    drawCircle(ivory.copy(alpha = alpha * 0.7f), radius * 0.17f, center)
+    drawCircle(gold.copy(alpha = alpha * 0.75f), radius * 0.30f, center, style = Stroke(radius * 0.045f))
+}
+
+private fun DrawScope.drawEightPointStar(center: Offset, radius: Float, teal: Color, gold: Color, alpha: Float) {
+    val path = Path()
+    for (i in 0 until 16) {
+        val angle = Math.PI * i / 8.0 - Math.PI / 2.0
+        val r = if (i % 2 == 0) radius else radius * 0.56f
+        val point = Offset(center.x + cos(angle).toFloat() * r, center.y + sin(angle).toFloat() * r)
+        if (i == 0) path.moveTo(point.x, point.y) else path.lineTo(point.x, point.y)
+    }
+    path.close()
+    drawPath(path, teal.copy(alpha = alpha * 0.42f))
+    drawPath(path, gold.copy(alpha = alpha * 0.82f), style = Stroke(1.1f * density))
+}
+
+private fun DrawScope.drawTileDiamond(center: Offset, radius: Float, color: Color, alpha: Float) {
+    val path = Path().apply {
+        moveTo(center.x, center.y - radius)
+        lineTo(center.x + radius, center.y)
+        lineTo(center.x, center.y + radius)
+        lineTo(center.x - radius, center.y)
+        close()
+    }
+    drawPath(path, color.copy(alpha = alpha * 0.22f))
+    drawPath(path, color.copy(alpha = alpha), style = Stroke(0.8f * density))
 }
 
 /* ------------------------------ Розовый клевер ----------------------------- */
