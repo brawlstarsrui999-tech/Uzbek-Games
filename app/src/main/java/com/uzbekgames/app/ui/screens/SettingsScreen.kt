@@ -648,10 +648,17 @@ fun SettingsScreen(
                             text = "Настроить голос",
                             modifier = Modifier.weight(1f)
                         ) {
-                            val intent = Intent(Settings.ACTION_TTS_SETTINGS)
-                            runCatching { context.startActivity(intent) }.onFailure {
+                            val ttsSettingsIntent = Intent("com.android.settings.TTS_SETTINGS")
+                            val accessibilityIntent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
+                            runCatching {
+                                context.startActivity(ttsSettingsIntent)
+                            }.onFailure {
                                 runCatching {
-                                    context.startActivity(Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA))
+                                    context.startActivity(accessibilityIntent)
+                                }.onFailure {
+                                    runCatching {
+                                        context.startActivity(Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA))
+                                    }
                                 }
                             }
                         }
