@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -24,6 +25,7 @@ import com.uzbekgames.app.ui.theme.CG
 import com.uzbekgames.app.ui.theme.CgPaletteState
 import com.uzbekgames.app.ui.theme.FuchsiaGlow
 import com.uzbekgames.app.ui.theme.LavenderGlow
+import com.uzbekgames.app.ui.theme.LocalSettings
 import com.uzbekgames.app.ui.theme.SkyAccent
 import com.uzbekgames.app.ui.theme.VividPurple
 import kotlin.math.sin
@@ -41,6 +43,10 @@ fun PurpleBackground(
     clouds: Boolean = true,
     content: @Composable BoxScope.() -> Unit
 ) {
+    val settingsStore = LocalSettings.current
+    val appSettings by settingsStore.state.collectAsState()
+    val ornamentOpacity = appSettings.ornamentOpacity
+
     val transition = rememberInfiniteTransition(label = "background")
     val t by transition.animateFloat(
         initialValue = 0f,
@@ -105,14 +111,14 @@ fun PurpleBackground(
 
         // Украшения стилевого набора: узбекская мозаика или розовый сад клевера.
         when (pack) {
-            StylePack.CHINA -> ChinaDragonLayer(modifier = Modifier.fillMaxSize())
+            StylePack.CHINA -> ChinaDragonLayer(modifier = Modifier.fillMaxSize(), alpha = ornamentOpacity)
             StylePack.CLOVER -> CloverGardenLayer(modifier = Modifier.fillMaxSize())
             StylePack.CLASSIC -> Unit
         }
 
         // У Клевер-стиля собственные плавные листья в CloverGardenLayer;
         // не добавляем туда старые пиксельные сакуры.
-        if (petals && pack != StylePack.CLOVER) {
+        if (petals && pack != StylePack.CLOVER && pack != StylePack.CHINA) {
             PixelPetalLayer(
                 modifier = Modifier.fillMaxSize(),
                 count = if (pack == StylePack.CLASSIC) {
