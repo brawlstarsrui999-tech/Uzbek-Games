@@ -81,6 +81,8 @@ data class AppSettings(
     val colorStyle: ColorStyle = ColorStyle.PURPLE,
     /** Стилевой набор: классика, узбекский дракон или розовый клевер. */
     val stylePack: StylePack = StylePack.CLASSIC,
+    /** Opacity of the Uzbek heritage ornament layer (0..1). */
+    val ornamentOpacity: Float = 0.38f,
     /** Своя фоновая музыка: content-URI выбранного файла (покупка «Своя музыка»). */
     val customMusicUri: String? = null,
     /** Название выбранного пользователем трека — только для показа в настройках. */
@@ -118,6 +120,7 @@ class SettingsStore(context: Context) {
         speakWords = prefs.getBoolean(KEY_SPEAK_WORDS, true),
         colorStyle = ColorStyle.fromName(prefs.getString(KEY_COLOR_STYLE, null)),
         stylePack = StylePack.fromName(prefs.getString(KEY_STYLE_PACK, null)),
+        ornamentOpacity = prefs.getFloat(KEY_ORNAMENT_OPACITY, 0.38f).coerceIn(0f, 1f),
         customMusicUri = prefs.getString(KEY_CUSTOM_MUSIC_URI, null)?.takeIf { it.isNotBlank() },
         customMusicTitle = prefs.getString(KEY_CUSTOM_MUSIC_TITLE, null)?.takeIf { it.isNotBlank() },
         mascotEnabled = prefs.getBoolean(KEY_MASCOT_ON, true),
@@ -201,6 +204,12 @@ class SettingsStore(context: Context) {
         update { it.copy(stylePack = pack, colorStyle = pack.defaultColor) }
     }
 
+    fun setOrnamentOpacity(opacity: Float) {
+        val value = opacity.coerceIn(0f, 1f)
+        prefs.edit().putFloat(KEY_ORNAMENT_OPACITY, value).apply()
+        update { it.copy(ornamentOpacity = value) }
+    }
+
     fun setCustomMusic(uri: String?, title: String?) {
         prefs.edit()
             .putString(KEY_CUSTOM_MUSIC_URI, uri ?: "")
@@ -235,6 +244,7 @@ class SettingsStore(context: Context) {
             "speakWords" to speakWords,
             "colorStyle" to colorStyle.name,
             "stylePack" to stylePack.name,
+            "ornamentOpacity" to ornamentOpacity,
             "mascotEnabled" to mascotEnabled,
             "mascotCorner" to mascotCorner.name
         )
@@ -253,6 +263,7 @@ class SettingsStore(context: Context) {
         (values["displayMode"] as? String)?.let { setDisplayMode(DisplayMode.fromName(it)) }
         (values["speakWords"] as? Boolean)?.let(::setSpeakWords)
         (values["stylePack"] as? String)?.let { setStylePack(StylePack.fromName(it)) }
+        (values["ornamentOpacity"] as? Number)?.let { setOrnamentOpacity(it.toFloat()) }
         (values["colorStyle"] as? String)?.let { setColorStyle(ColorStyle.fromName(it)) }
         (values["mascotEnabled"] as? Boolean)?.let(::setMascotEnabled)
         (values["mascotCorner"] as? String)?.let { setMascotCorner(MascotCorner.fromName(it)) }
@@ -271,6 +282,7 @@ class SettingsStore(context: Context) {
         private const val KEY_SPEAK_WORDS = "speak_words"
         private const val KEY_COLOR_STYLE = "color_style"
         private const val KEY_STYLE_PACK = "style_pack"
+        private const val KEY_ORNAMENT_OPACITY = "ornament_opacity"
         private const val KEY_CUSTOM_MUSIC_URI = "custom_music_uri"
         private const val KEY_CUSTOM_MUSIC_TITLE = "custom_music_title"
         private const val KEY_MASCOT_ON = "mascot_enabled"
