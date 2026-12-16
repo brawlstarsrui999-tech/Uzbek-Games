@@ -5,6 +5,8 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
 import android.net.Uri
+import android.provider.Settings
+import android.speech.tts.TextToSpeech
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -623,20 +625,50 @@ fun SettingsScreen(
                 GlassCard(contentPadding = PaddingValues(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         PixelTag(
-                            text = if (speaker.isAvailable) "TTS ГОТОВ" else "НЕТ УЗБЕКСКОГО ГОЛОСА",
+                            text = if (speaker.isAvailable) "UZBEK TTS READY" else "НУЖЕН ГОЛОС UZ",
                             color = if (speaker.isAvailable) MintAccent else RoseAccent
                         )
                         Spacer(Modifier.width(10.dp))
                         Text(
                             text = if (speaker.isAvailable) {
-                                "Слова произносятся системным голосом"
+                                "Озвучка использует узбекский голос (uz-UZ)"
                             } else {
-                                "Поставьте узбекский голос в настройках синтеза речи"
+                                "Установите узбекский голос в системном движке синтеза речи. Обычно это Google Speech Services."
                             },
                             style = PixelType.caption,
                             color = TextSecondary
                         )
                     }
+                    VSpace(12.dp)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        GhostButton(
+                            text = "Настроить голос",
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            val intent = Intent(Settings.ACTION_TTS_SETTINGS)
+                            runCatching { context.startActivity(intent) }.onFailure {
+                                runCatching {
+                                    context.startActivity(Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA))
+                                }
+                            }
+                        }
+                        GradientButton(
+                            text = "Проверить",
+                            modifier = Modifier.weight(1f),
+                            enabled = speaker.isAvailable
+                        ) {
+                            speaker.speak("Assalomu alaykum! O‘zbek tilini birga o‘rganamiz.")
+                        }
+                    }
+                    VSpace(8.dp)
+                    Text(
+                        text = "Тестовая фраза: «Assalomu alaykum! O‘zbek tilini birga o‘rganamiz.»",
+                        style = PixelType.caption,
+                        color = TextSecondary
+                    )
                 }
 
                 VSpace(24.dp)
