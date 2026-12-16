@@ -252,6 +252,69 @@ val KnotSprite = PixelSprite(
 /** Хлопья, которые сыплются на фон: и цветы, и искры. */
 val DecorSprites: List<PixelSprite> = listOf(PetalSprite, SakuraSprite, StarSprite, SparkSprite)
 
+/** Купол самаркандского медресе в бирюзово-золотой мозаике. */
+val UzbekDomeSprite = PixelSprite(
+    listOf(
+        "......yyyyy......",
+        "....yybbbbb yy....".replace(" ",""),
+        "...ybbbbbbbbb...",
+        "..ybbrbbbbbrbby..",
+        ".ybbbbbbbbbbbbby.",
+        ".bbbbbbbybbbbbbb.",
+        ".bbbybbbbbbb ybbb".replace(" ",""),
+        ".bbbbbbbbbbbbbbb.",
+        "yyyyyyyyyyyyyyyyy",
+        "..y..b..y..b..y.."
+    )
+)
+
+/** Пиксельная тарелка плова: рис, морковь и тёмные кусочки мяса. */
+val PlovSprite = PixelSprite(
+    listOf(
+        "....wwwwwwww....",
+        "..wwwwwwwwwwww..",
+        ".wwyywywwyywwww.",
+        "wwywywywwywywyww",
+        "wwwwrrrrrrrrwww",
+        ".wwrrrrrrrrrrww.",
+        "..wwwwwwwwwwww..",
+        "...bbbbbbbbbb..."
+    )
+)
+
+/** Геометрический мотив сюзане — красно-золотой цветок на бирюзе. */
+val SuzaniSprite = PixelSprite(
+    listOf(
+        "...yyyyy...",
+        "..yrryrry..",
+        ".yrbbbrby.",
+        "yrbbyy bbyr".replace(" ",""),
+        "ybbbyyybbby",
+        "yrbbyy bbyr".replace(" ",""),
+        ".yrbbbrby.",
+        "..yrryrry..",
+        "...yyyyy..."
+    )
+)
+
+/** Традиционный чайник-кумган. */
+val KumganSprite = PixelSprite(
+    listOf(
+        "...yyyy....",
+        "..ybbbb y..".replace(" ",""),
+        ".ybbbbbbby.",
+        "ybbbyyybbby",
+        ".ybbbbbbby.",
+        "..yyyyyyy..",
+        "...y...y...",
+        "..yy...yy.."
+    )
+)
+
+/** Узбекские орнаменты, которыми украшен фон набора «Узбекское наследие». */
+val UzbekFallingSprites: List<PixelSprite> =
+    listOf(SuzaniSprite, UzbekDomeSprite, PlovSprite, KumganSprite, StarSprite)
+
 /* ------------------------------ Отрисовка ------------------------------ */
 
 /** Рисуем спрайт квадратиками: [heightPx] задаёт высоту, ширина — по пропорциям. */
